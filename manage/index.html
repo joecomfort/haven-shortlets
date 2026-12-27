@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17395C">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Haven Manager</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23E0B13C'/><circle cx='50' cy='24' r='10' fill='none' stroke='%2317395C' stroke-width='6'/><rect x='26' y='34' width='48' height='54' rx='14' fill='%2317395C'/></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--wall:#17395C;--groove:#1E466F;--brass:#E0B13C;--ink:#122C47;--soft:#4A6078;--mist:#EAF0F6;--line:#C5D2DF;--good:#17663F;--warn:#8A4B00;--bad:#A3212B;--head:"Familjen Grotesk",system-ui,sans-serif}
+*,::before,::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3{font-family:var(--head);line-height:1.1;margin:0;letter-spacing:-.015em;text-wrap:balance}
+h1{font-size:30px}h2{font-size:22px}
+h1:focus,h2:focus{outline:none}
+p,ul,dl,dd{margin:0;padding:0}ul{list-style:none}
+a{color:var(--ink)}.main{color:#fff}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.wall :focus-visible,.top :focus-visible{outline-color:#fff}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+.page{padding-top:20px;padding-bottom:120px}
+.small{font-size:14px;color:var(--soft)}
+.top{background:var(--wall);color:#fff}
+.top .wrap{display:flex;align-items:center;min-height:56px;gap:6px}
+.top b{font:700 19px/1.1 var(--head);margin-right:auto}
+.top button{border:0;background:none;color:#fff;min-height:44px;padding:0 4px;text-decoration:underline;text-underline-offset:4px}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+#tabs a{display:flex;align-items:center;justify-content:center;min-height:56px;color:var(--soft);font-weight:600;font-size:15px;text-decoration:none;border-top:3px solid transparent}
+#tabs a[aria-current=page]{color:var(--ink);border-top-color:var(--brass)}
+
+/* tonight's key board: a key on its hook means nobody has the apartment */
+.wall{background:var(--wall) repeating-linear-gradient(90deg,transparent 0 78px,var(--groove) 78px 80px);color:#fff;padding:10px 0 28px}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 10px;margin-top:16px}
+.board li{position:relative;padding-top:15px}
+.board li::before{content:"";position:absolute;top:0;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--brass);z-index:2}
+.key{position:relative;display:flex;flex-direction:column;justify-content:flex-end;width:100%;min-height:112px;padding:26px 9px 9px;text-align:left;border:0;border-radius:20px 20px 10px 10px;background:var(--tint);color:var(--ink);font-size:13px;line-height:1.25}
+.key::before{content:"";position:absolute;top:-12px;left:50%;width:26px;height:32px;margin-left:-13px;border:3px solid var(--brass);border-radius:50%}
+.key b{font:700 28px/1 var(--head)}
+.key strong,.out strong{font:700 15px/1.15 var(--head);overflow-wrap:anywhere}
+.out{display:flex;flex-direction:column;justify-content:flex-end;width:100%;min-height:112px;padding:9px;text-align:left;border:2px dashed #6E8AA6;border-radius:20px 20px 10px 10px;background:none;color:#fff;font-size:13px;line-height:1.25}
+.out b{font:700 20px/1 var(--head);color:#B9CADB}
+
+section{margin-top:30px}
+section:first-child{margin-top:0}
+.rows{border-top:2px solid var(--ink);margin-top:8px}
+.rows li{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.rows .see{flex:1;min-width:0;padding:12px 0;border:0;background:none;text-align:left}
+.rows .see strong{display:block}
+.rows .see span{display:block;color:var(--soft);font-size:15px}
+.do{flex:none;min-height:46px;padding:8px 14px;border-radius:9px;border:2px solid var(--wall);background:var(--wall);color:#fff;font-weight:700;font-size:15px;text-decoration:none;display:inline-flex;align-items:center}
+.do.light{background:#fff;color:var(--ink)}
+.tell{border-radius:10px;padding:13px 15px;margin-top:16px;background:var(--mist);font-weight:600}
+.tell.warn{background:#FFF0D2;color:var(--warn)}.tell.good{background:#DDF1E5;color:var(--good)}.tell.bad{background:#FBE3E3;color:var(--bad)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.main,.other{display:flex;justify-content:center;align-items:center;width:100%;min-height:52px;margin-top:12px;padding:11px 16px;border-radius:10px;font-weight:700;text-align:center;text-decoration:none;border:2px solid var(--wall)}
+.main{background:var(--wall);color:#fff}.other{background:#fff;color:var(--ink)}
+.risk{border-color:var(--bad);color:var(--bad)}.risk.sure{background:var(--bad);color:#fff}
+button:disabled{opacity:.55;cursor:default}
+label{display:block;font-weight:600;margin-top:14px;min-width:0}
+label .small{display:block;font-weight:400}
+.field{display:block;width:100%;min-width:0;min-height:50px;margin-top:4px;padding:10px 12px;border:1.5px solid #72879C;border-radius:8px;background:#fff;font-size:16px;font-weight:400}
+.tick{display:flex;gap:10px;align-items:flex-start}
+.tick input{width:24px;height:24px;margin:0;flex:none;accent-color:var(--wall)}
+.err{color:var(--bad);font-weight:600;margin-top:12px}.err:empty{display:none}
+
+/* calendar: each row is one key, each bar one stay, turning over at midday */
+.cal{margin:16px -16px 0;overflow-x:auto;border-block:2px solid var(--ink);overscroll-behavior-x:contain}
+.line{display:flex;width:max-content}
+.line+.line{border-top:1px solid var(--line)}
+.tag{position:sticky;left:0;z-index:3;width:58px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--tint,#fff);font:700 20px var(--head);border-right:2px solid var(--ink)}
+.days{position:relative;height:56px;width:calc(var(--n)*44px);background:repeating-linear-gradient(90deg,transparent 0 43px,#E3EAF1 43px 44px);cursor:pointer}
+.head .days{height:46px;cursor:default;display:flex}
+.head span{width:44px;text-align:center;font-size:12px;line-height:1.25;padding-top:6px;color:var(--soft);white-space:nowrap}
+.head span b{display:block;font-size:16px;color:var(--ink)}
+.head .now{background:var(--brass)}.head .now,.head .now b{color:var(--ink)}
+.bar{position:absolute;top:9px;height:38px;padding:0 8px;border:0;border-radius:8px;background:var(--wall);color:#fff;font-size:14px;font-weight:600;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.bar.hold{background:#FFF0D2;color:var(--warn);box-shadow:inset 0 0 0 2px var(--warn)}
+.bar.shut{background:repeating-linear-gradient(135deg,#DCE4EC 0 6px,#C9D5E0 6px 12px);color:var(--ink)}
+.key-to{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px}
+
+dialog{border:0;padding:0;width:100%;max-width:560px;max-height:92dvh;margin:auto auto 0;border-radius:18px 18px 0 0;color:var(--ink);background:#fff}
+dialog::backdrop{background:rgba(18,44,71,.6)}
+.in{padding:18px 16px 30px}
+.bar-top{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.shut-it{flex:none;min-height:44px;border:0;background:none;text-decoration:underline;text-underline-offset:4px;padding:0 2px;margin-top:-8px}
+.sum{border-top:2px solid var(--ink);margin-top:14px;padding-top:8px}
+.sum div{display:flex;justify-content:space-between;gap:16px;padding:4px 0}
+.sum dd{text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.sum .all{font:700 19px/1.3 var(--head)}
+#lock{max-width:420px}
+#note{position:fixed;left:16px;right:16px;bottom:76px;max-width:460px;margin:auto;background:var(--ink);color:#fff;border-radius:10px;padding:14px 18px;z-index:9}
+@media (min-width:760px){.board{grid-template-columns:repeat(6,1fr)}.cal{margin-inline:0}dialog{margin:auto;border-radius:18px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><b id="name">Haven Manager</b><button id="again" type="button" hidden>Refresh</button></div></header>
+<main id="view"></main>
+<nav id="tabs" aria-label="Main" hidden><a href="#/">Today</a><a href="#/calendar">Calendar</a><a href="#/bookings">Bookings</a><a href="#/apartments">Apartments</a></nav>
+<dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
+<div id="note" role="status" hidden></div>
+
+<script>
+const API_URL = location.hostname === 'localhost' ? '/api' : 'https://script.google.com/macros/s/AKfycbwYewGC72ICkRHyxQAcDwEDCR-q97u07deJFeKLVnHX8u-vwpqep7vRTMnsCyTLpOVdcg/exec';
+
+// QUOTE START (the website has the same lines: change both together)
+/** Days are whole numbers counted from 1 January 1970, so there are no time zone surprises. */
+function quote(a, rules, from, to) {
+  let stay = 0;
+  for (let d = from; d < to; d++) {
+    const weekday = (d + 4) % 7; // 0 is Sunday; Friday and Saturday nights use the weekend price
+    const change = rules.seasons.reduce((t, s) => t + (s.from <= d && d <= s.to ? s.change : 0), 0);
+    stay += Math.round((weekday === 5 || weekday === 6 ? a.weekend : a.week) * (1 + change));
+  }
+  const nights = to - from, discount = Math.round(stay * (nights >= 28 ? rules.month : nights >= 7 ? rules.long : 0));
+  return { nights: nights, stay: stay, discount: discount, cleaning: a.cleaning, caution: a.caution, total: stay - discount + a.cleaning + a.caution };
+}
+// QUOTE END
+const $ = id => document.getElementById(id);
+const naira = n => '₦' + Number(n || 0).toLocaleString('en-NG');
+const el = (tag, props = {}, ...kids) => {
+  const { attrs, ...rest } = props, e = Object.assign(document.createElement(tag), rest);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  e.append(...kids.flat().filter(k => k !== null && k !== undefined && k !== '' && k !== false));
+  return e;
+};
+const TINTS = ['#FF9C85', '#8FD8BF', '#FFD873', '#CDB5FF', '#96CDFB', '#FFB0C9'];
+const say = (day, o) => new Date(day * 864e5).toLocaleDateString('en-GB', { timeZone: 'UTC', ...o });
+const short = day => say(day, { weekday: 'short', day: 'numeric', month: 'short' });
+const tiny = day => say(day, { day: 'numeric', month: 'short' });
+const iso = day => new Date(day * 864e5).toISOString().slice(0, 10);
+const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+const clock = ms => new Date(ms).toLocaleTimeString('en-GB', { timeZone: 'Africa/Lagos', hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
+const lagosDay = ms => Math.floor((ms + 3600000) / 864e5);
+
+let pin = '', data = null, loaded = 0, noteTimer, busy = false, search = '', filter = 'now';
+try { pin = localStorage.getItem('haven_pin') || ''; } catch (e) { /* private browsing */ }
+const keepPin = v => { try { v ? localStorage.setItem('haven_pin', v) : localStorage.removeItem('haven_pin'); } catch (e) { /* private browsing */ } };
+
+async function api(action, ...args) {
+  let res;
+  try {
+    res = await fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, args, pin }) });
+    res = await res.json();
+  } catch (e) { throw Object.assign(new Error('No answer. Check your network, then tap Refresh to see if it was saved.'), { lost: true }); }
+  if (!res.ok) throw Object.assign(new Error(res.error), { refresh: res.refresh });
+  return res.result;
+}
+function note(text) { clearTimeout(noteTimer); $('note').textContent = text; $('note').hidden = false; noteTimer = setTimeout(() => { $('note').hidden = true; }, 6000); }
+function take(d) { data = d; loaded = Date.now(); $('name').textContent = d.name; }
+async function load() { take(await api('load')); keepPin(pin); $('tabs').hidden = $('again').hidden = false; }
+
+const flat = id => data.apartments.find(a => a.id === id) || { id, name: id };
+const number = id => String(id).split('-').pop();
+const tint = id => TINTS[Math.max(data.apartments.findIndex(a => a.id === id), 0) % TINTS.length];
+const HAS_DATES = ['Hold', 'Confirmed', 'Checked In', 'Checked Out'];
+const taken = apt => data.bookings.filter(b => b.apt === apt && HAS_DATES.includes(b.status)).concat(data.blocks.filter(b => b.apt === apt));
+const isFree = (apt, from, to) => !taken(apt).some(b => b.from < to && b.to > from);
+const owes = b => b.due - b.paid;
+const stayText = b => short(b.from) + ' to ' + short(b.to);
+
+// ---------- PIN ----------
+function lock(message) {
+  $('tabs').hidden = $('again').hidden = true; data = null;
+  const error = el('p', { className: 'err', textContent: message || '', attrs: { role: 'alert' } });
+  const box = el('input', { className: 'field', type: 'password', inputMode: 'numeric', autocomplete: 'current-password', required: true });
+  const go = el('button', { className: 'main', textContent: 'Open' });
+  $('view').replaceChildren(el('div', { className: 'wrap page', id: 'lock' }, el('h1', { textContent: 'Open your key board' }),
+    el('form', { async onsubmit(e) {
+      e.preventDefault(); pin = box.value.trim(); error.textContent = ''; go.disabled = true; go.textContent = 'Opening…';
+      try { await load(); render(); linked(); } catch (x) { error.textContent = x.message; go.disabled = false; go.textContent = 'Open'; box.select(); }
+    } }, el('label', {}, 'PIN', el('span', { className: 'small', textContent: 'In your Google Sheet: Haven menu, Show my links and PIN' }), box), error, go)));
+}
+
+// ---------- sheet (the panel that opens over the page) ----------
+const sheet = $('sheet');
+function openSheet(title, ...kids) {
+  const h = el('h2', { id: 'sheetTitle', textContent: title, tabIndex: -1 });
+  sheet.replaceChildren(el('div', { className: 'in' }, el('div', { className: 'bar-top' }, h, el('button', { className: 'shut-it', type: 'button', textContent: 'Close', onclick: closeSheet })), ...kids));
+  if (!sheet.open) { sheet.showModal(); history.pushState({ sheet: 1 }, ''); }
+  sheet.scrollTop = 0; h.focus();
+}
+function closeSheet() { if (!sheet.open || busy) return; sheet.close(); if (history.state?.sheet) history.back(); }
+sheet.addEventListener('cancel', e => { e.preventDefault(); closeSheet(); });
+sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
+addEventListener('popstate', () => { if (sheet.open) sheet.close(); });
+
+/** Sends one change, then shows the result. Everything is locked meanwhile, so nothing is sent twice. */
+async function act(button, error, action, ...args) {
+  if (busy) return;
+  const old = button.textContent, all = [...document.querySelectorAll('#sheet button, #sheet input, #sheet select, #view .do')].filter(x => !x.disabled);
+  busy = true; all.forEach(x => { x.disabled = true; }); button.textContent = 'Saving…'; if (error) error.textContent = '';
+  try {
+    const d = await api(action, ...args), done = d.done || {};
+    take(d); busy = false; render();
+    if (done.url) openSheet(done.say, el('p', { className: 'small', style: 'margin-top:8px', textContent: 'WhatsApp opens with the message ready. You press send.' }), el('a', { className: 'main', href: done.url, target: '_blank', rel: 'noopener', textContent: done.label }), el('button', { className: 'other', type: 'button', textContent: 'Not now', onclick: closeSheet }));
+    else { closeSheet(); note(done.say || 'Saved'); }
+  } catch (x) {
+    busy = false; all.forEach(y => { y.disabled = false; }); button.textContent = old;
+    if (error) error.textContent = x.message; else note(x.message);
+    if (x.refresh) load().then(render, () => {});
+  }
+}
+const errorLine = () => el('p', { className: 'err', attrs: { role: 'alert' } });
+const button = (text, run, cls = 'main') => el('button', { className: cls, type: 'button', textContent: text, onclick() { run(this); } });
+/** Asks once more before something that is hard to undo. */
+const risky = (text, sure, run) => button(text, b => { if (b.classList.contains('sure')) return run(b); b.classList.add('sure'); b.textContent = sure; }, 'other risk');
+const line = (t, v, c) => el('div', { className: c || '' }, el('dt', { textContent: t }), el('dd', {}, v));
+
+// ---------- one booking ----------
+function openBooking(id) {
+  const b = data.bookings.find(x => x.id === id);
+  if (!b) return note('That booking is older than 14 days, or no longer in the Sheet.');
+  const T = data.today, error = errorLine(), left = owes(b), receipts = b.notes.match(/https:\/\/drive\.google\.com\/\S+/g) || [], plain = b.notes.replace(/(\. )?Receipt: \S+/g, '').trim();
+  const state = b.status === 'Hold' ? [b.claimed ? 'The guest says they have paid. Check your bank app, never a screenshot.' : 'On hold, not paid.', 'warn', ' Kept until ' + clock(b.until) + ', ' + tiny(lagosDay(b.until)) + '.'] :
+    b.status === 'Confirmed' ? ['Confirmed', 'good', left > 0 ? ', but they still owe ' + naira(left) + '.' : ' and fully paid.'] : b.status === 'Checked In' ? ['In the apartment now', left > 0 ? 'warn' : 'good', left > 0 ? ', and they still owe ' + naira(left) + '.' : '.'] :
+    b.status === 'Expired' ? ['The hold ended without payment.', 'bad', b.claimed ? ' They said they had paid, so check your bank.' : ''] : [b.status + '.', '', ''];
+  const live = ['Hold', 'Expired', 'Confirmed', 'Checked In', 'Checked Out'].includes(b.status), idTick = el('input', { type: 'checkbox' });
+  openSheet(b.name,
+    el('p', { className: 'tell ' + state[1], textContent: state[0] + state[2] }),
+    b.careful ? el('p', { className: 'tell bad', textContent: 'Be careful: ' + b.careful }) : null,
+    error,
+    b.status === 'Confirmed' && b.from <= T && b.to > T ? [el('label', { className: 'tick' }, idTick, 'I have seen their ID'), button('Check in', x => act(x, error, 'checkIn', b.id, idTick.checked))] : null,
+    live && left > 0 && !(b.status === 'Expired' && b.to <= T) ? button('Record payment', () => openPayment(b), b.status === 'Confirmed' && b.from <= T ? 'other' : 'main') : null,
+    b.status === 'Checked In' ? (b.to <= T ? button('Check out', x => act(x, error, 'checkOut', b.id)) : risky('Check out early', 'Yes, they have left', x => act(x, error, 'checkOut', b.id))) : null,
+    b.send.map(m => el('a', { className: 'other', href: m.url, target: '_blank', rel: 'noopener', textContent: m.label })),
+    b.status === 'Hold' ? button('Hold for 3 more hours', x => act(x, error, 'holdLonger', b.id), 'other') : null,
+    el('dl', { className: 'sum' },
+      line('Apartment', flat(b.apt).name), line('Check-in', short(b.from)), line('Check-out', short(b.to)), line('Nights', String(b.to - b.from)), line('Guests', String(b.guests)),
+      line('Phone', el('a', { href: 'tel:+' + b.phone, textContent: '+' + b.phone })), line('Came from', b.source + (b.agent ? ', ' + b.agent : '')), line('Booking number', b.id),
+      line('Stay', naira(b.stay)), line('Cleaning', naira(b.cleaning)), line('Caution fee', naira(b.caution)), line('Total', naira(b.due), 'all'), line('Paid', naira(b.paid)), left > 0 ? line('Left to pay', naira(left), 'all') : null,
+      receipts.map((u, i) => line('Receipt ' + (i + 1), el('a', { href: u, target: '_blank', rel: 'noopener', textContent: 'Open picture' })))),
+    plain ? el('p', { className: 'small', style: 'margin-top:10px', textContent: 'Notes: ' + plain }) : null,
+    b.status === 'Hold' ? risky('Free these dates', 'Yes, let other guests book them', x => act(x, error, 'freeDates', b.id)) : null,
+    b.status === 'Confirmed' ? risky('Cancel this booking', 'Yes, cancel and free the dates', x => act(x, error, 'cancelBooking', b.id)) : null);
+}
+const amountField = value => el('input', { className: 'field', type: 'number', inputMode: 'numeric', min: 0, step: 1, value });
+function openPayment(b) {
+  const error = errorLine(), left = owes(b), amount = amountField(left), tells = el('p', { className: 'small', style: 'margin-top:8px' }), go = el('button', { className: 'main' });
+  const waiting = b.status === 'Hold' || b.status === 'Expired';
+  const draw = () => { const v = Number(amount.value), rest = left - v; go.textContent = waiting ? 'Confirm the booking' : 'Record payment'; tells.textContent = v > 0 && rest > 0 ? (waiting ? 'This confirms the booking as part paid. ' : '') + 'They will still owe ' + naira(rest) + '.' : ''; };
+  amount.oninput = draw; draw();
+  openSheet('Record payment', el('p', { style: 'margin-top:8px', textContent: b.name + ' owes ' + naira(left) + '. Open your bank app and see the money first.' }),
+    el('form', { onsubmit(e) { e.preventDefault(); act(go, error, 'recordPayment', b.id, Number(amount.value), b.paid); } }, el('label', {}, 'Amount that reached your bank', amount), tells, error, go), button('Back', () => openBooking(b.id), 'other'));
+}
+function openRefund(f) {
+  const error = errorLine(), keep = amountField(0), why = el('input', { className: 'field', type: 'text', maxLength: 200 }), whyBox = el('label', { hidden: true }, 'Why are you keeping it?', why), tells = el('p', { className: 'tell' }), go = el('button', { className: 'main', textContent: 'I have sent the refund' });
+  const draw = () => { const v = Math.max(0, Number(keep.value)); whyBox.hidden = !v; tells.textContent = 'Send ' + naira(Math.max(0, f.held - v)) + ' from your bank app.'; };
+  keep.oninput = draw; draw();
+  openSheet('Refund ' + (f.name || f.id), el('p', { style: 'margin-top:8px', textContent: flat(f.apt).name + '. You are holding ' + naira(f.held) + '.' }),
+    el('form', { onsubmit(e) { e.preventDefault(); act(go, error, 'refundCaution', f.id, Number(keep.value), why.value); } }, el('label', {}, 'Amount you are keeping for damage', keep), whyBox, tells, error, go));
+}
+
+// ---------- adding and blocking ----------
+const pickFlat = apt => { const s = el('select', { className: 'field' }, data.apartments.map(a => el('option', { value: a.id, textContent: number(a.id) + '  ' + a.name }))); if (apt) s.value = apt; return s; };
+const dateField = day => el('input', { className: 'field', type: 'date', min: iso(data.today), max: iso(data.today + data.maxAhead), value: day ? iso(day) : '', required: true });
+const dayIn = i => i.value ? Date.parse(i.value) / 864e5 : 0;
+const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(16).padStart(2, '0')).join('');
+function openAdd(apt, day) {
+  const key = newKey(), error = errorLine(), a = pickFlat(apt), from = dateField(day), to = dateField(day ? day + 1 : 0), text = (o = {}) => el('input', { className: 'field', type: 'text', maxLength: 60, ...o });
+  const name = text({ required: true }), phone = text({ type: 'tel', required: true, placeholder: '0803 123 4567' }), guests = el('select', { className: 'field' }), source = el('select', { className: 'field' }, ['WhatsApp', 'Instagram', 'Agent', 'Walk-in'].map(s => el('option', { textContent: s })));
+  const price = amountField(''), paid = amountField(0), agent = text(), cut = amountField(0), agentBox = el('div', { className: 'pair', hidden: true }, el('label', {}, 'Agent name', agent), el('label', {}, 'Their commission', cut)), tells = el('p', { className: 'tell' }), go = el('button', { className: 'main' });
+  function draw() {
+    const x = flat(a.value), f = dayIn(from), t = dayIn(to), g = guests.value; if (guests.length !== x.guests) { guests.replaceChildren(...Array.from({ length: x.guests }, (_, i) => el('option', { value: i + 1, textContent: String(i + 1) }))); guests.value = Math.min(g || 1, x.guests); }
+    if (f) to.min = iso(f + 1); agentBox.hidden = source.value !== 'Agent'; go.textContent = Number(paid.value) > 0 ? 'Save and confirm' : 'Hold these dates'; tells.className = 'tell';
+    if (!f || !t) { tells.textContent = 'Choose the dates to see the price.'; return; }
+    if (t <= f) { tells.textContent = 'Check-out must be after check-in.'; return; }
+    if (!isFree(x.id, f, t)) { tells.className = 'tell bad'; tells.textContent = x.name + ' is taken on one of those nights.'; return; }
+    const q = quote(x, data.prices, f, t), stay = price.value === '' ? q.stay - q.discount : Number(price.value); price.placeholder = String(q.stay - q.discount);
+    tells.className = 'tell good'; tells.textContent = 'Free. ' + plural(t - f, 'night') + ' comes to ' + naira(stay + q.cleaning + q.caution) + ', with cleaning ' + naira(q.cleaning) + ' and caution fee ' + naira(q.caution) + '.' + (t - f < x.min ? ' This is shorter than your minimum of ' + x.min + ' nights.' : '');
+  }
+  const form = el('form', { oninput: draw, onsubmit(e) { e.preventDefault(); act(go, error, 'addBooking', { key, apartment: a.value, from: dayIn(from), to: dayIn(to), name: name.value, phone: phone.value, guests: Number(guests.value), source: source.value, stay: price.value === '' ? null : Number(price.value), received: Number(paid.value || 0), agent: agent.value, commission: Number(cut.value || 0) }); } },
+    el('label', {}, 'Apartment', a), el('div', { className: 'pair' }, el('label', {}, 'Check-in', from), el('label', {}, 'Check-out', to)), tells,
+    el('label', {}, 'Guest name', name), el('label', {}, 'Guest phone', phone), el('div', { className: 'pair' }, el('label', {}, 'Guests', guests), el('label', {}, 'Came from', source)), agentBox,
+    el('label', {}, 'Price for the stay', el('span', { className: 'small', textContent: 'Change this only if you agreed another price. Cleaning and caution fee are added.' }), price),
+    el('label', {}, 'Amount already in your bank', el('span', { className: 'small', textContent: 'Leave 0 to hold the dates for ' + data.holdMinutes + ' minutes.' }), paid), error, go);
+  draw(); openSheet('Add a booking', form);
+}
+function openBlock(apt, day) {
+  const error = errorLine(), a = pickFlat(apt), from = dateField(day), to = dateField(day ? day + 1 : 0), why = el('select', { className: 'field' }, ['Owner Use', 'Repair', 'Airbnb', 'Booking.com', 'Other'].map(s => el('option', { textContent: s }))), more = el('input', { className: 'field', type: 'text', maxLength: 100 }), go = el('button', { className: 'main', textContent: 'Block these dates' });
+  from.onchange = () => { if (dayIn(from)) to.min = iso(dayIn(from) + 1); };
+  openSheet('Block dates', el('form', { onsubmit(e) { e.preventDefault(); act(go, error, 'block', a.value, dayIn(from), dayIn(to), why.value, more.value); } },
+    el('label', {}, 'Apartment', a), el('div', { className: 'pair' }, el('label', {}, 'First night', from), el('label', {}, 'Free again on', to)), el('label', {}, 'Reason', why), el('label', {}, 'Note, only you see this', more), error, go));
+}
+function openShut(k) {
+  const error = errorLine();
+  openSheet(flat(k.apt).name + ' is blocked', el('p', { style: 'margin-top:8px', textContent: tiny(k.from) + ' to ' + tiny(k.to) + '. ' + k.source + (k.reason ? ': ' + k.reason : '') + '.' }), error, risky('Free these dates', 'Yes, let guests book them', x => act(x, error, 'unblock', k.id)));
+}
+function openDay(apt, day) { openSheet(flat(apt).name + ', ' + short(day), button('Add a booking', () => openAdd(apt, day)), button('Block dates', () => openBlock(apt, day), 'other')); }
+
+// ---------- pages ----------
+const list = (title, items, row, hint) => items.length ? el('section', {}, el('h2', { textContent: title }), hint ? el('p', { className: 'small', textContent: hint }) : null, el('ul', { className: 'rows' }, items.map(row))) : null;
+const bookingRow = (b, text, action) => el('li', {}, el('button', { className: 'see', type: 'button', onclick: () => openBooking(b.id) }, el('strong', { textContent: b.name }), el('span', { textContent: flat(b.apt).name + ', ' + text })), action);
+const quick = (label, run) => button(label, run, 'do');
+
+function todayPage() {
+  const T = data.today, B = data.bookings, is = (...s) => b => s.includes(b.status), holds = B.filter(is('Hold')), claimed = B.filter(b => b.claimed && (b.status === 'Hold' || b.status === 'Expired' && b.to > T));
+  const arriving = B.filter(b => b.status === 'Confirmed' && b.from <= T && b.to > T), leaving = B.filter(b => b.status === 'Checked In' && b.to <= T), missed = B.filter(b => b.status === 'Confirmed' && b.to <= T);
+  const morrow = B.filter(b => b.status === 'Confirmed' && b.from === T + 1 || b.status === 'Checked In' && b.to === T + 1), debt = B.filter(b => is('Confirmed', 'Checked In', 'Checked Out')(b) && owes(b) > 0);
+  const jobs = data.jobs.filter(j => j.day <= T + 1).sort((x, y) => x.day - y.day);
+  const board = el('ul', { className: 'board' }, data.apartments.filter(a => a.active).map(a => {
+    const now = taken(a.id).filter(b => b.from <= T && b.to > T || b.status === 'Checked In'), inside = now.find(b => b.status === 'Checked In'), b = inside || now[0], next = taken(a.id).map(x => x.from).filter(d => d > T).sort((x, y) => x - y)[0];
+    const what = !b ? '' : inside ? (b.to <= T ? 'Leaves today' : 'Until ' + tiny(b.to)) : b.status === 'Confirmed' ? 'Arrives today' : b.status === 'Hold' ? 'On hold' : 'Until ' + tiny(b.to);
+    const k = b ? el('button', { className: 'out', type: 'button', onclick: () => b.source && b.status ? openBooking(b.id) : openShut(b) }, el('b', { textContent: number(a.id) }), el('strong', { textContent: b.name || b.source }), el('span', { textContent: what }))
+      : el('button', { className: 'key', type: 'button', onclick: () => openDay(a.id, T) }, el('b', { textContent: number(a.id) }), el('strong', { textContent: a.name }), el('span', { textContent: next ? 'Free to ' + tiny(next) : 'Free' }));
+    k.style.setProperty('--tint', tint(a.id)); return el('li', {}, k);
+  }));
+  const parts = [claimed.length && plural(claimed.length, 'payment') + ' to check', arriving.length && arriving.length + ' arriving', leaving.length && leaving.length + ' leaving', jobs.length && jobs.length + ' to clean'].filter(Boolean);
+  const sections = [
+    list('Check your bank', claimed, b => bookingRow(b, naira(owes(b)), quick('Record', () => openPayment(b))), 'These guests say they have paid.'),
+    list('Arriving', arriving, b => bookingRow(b, b.from < T ? 'was due ' + short(b.from) : plural(b.to - b.from, 'night') + (owes(b) > 0 ? ', owes ' + naira(owes(b)) : ''), quick('Check in', () => openBooking(b.id)))),
+    list('Leaving', leaving, b => bookingRow(b, b.to < T ? 'was due out ' + short(b.to) : 'today' + (owes(b) > 0 ? ', owes ' + naira(owes(b)) : ''), quick('Check out', x => act(x, null, 'checkOut', b.id)))),
+    list('Never checked in', missed, b => bookingRow(b, stayText(b)), 'These dates have passed. Open each one to cancel it.'),
+    list('Cleaning', jobs, j => el('li', {}, el('div', { className: 'see' }, el('strong', { textContent: flat(j.apt).name }), el('span', { textContent: (j.day < T ? 'since ' + tiny(j.day) : j.day === T ? 'today' : 'tomorrow') + (j.who ? ', ' + j.who : '') + (j.status === 'Not Started' ? '' : ', ' + j.status.toLowerCase()) + (j.problem ? ': ' + j.problem : '') })), j.day <= T ? quick('Ready', x => act(x, null, 'cleaning', j.id, 'Ready')) : null)),
+    list('Caution fees to refund', data.fees, f => el('li', {}, el('button', { className: 'see', type: 'button', onclick: () => openRefund(f) }, el('strong', { textContent: f.name || f.id }), el('span', { textContent: flat(f.apt).name + ', ' + naira(f.held - f.taken) + (f.status === 'Disputed' ? ', disputed' : '') })), quick('Refund', () => openRefund(f)))),
+    list('Waiting for payment', holds.filter(b => !b.claimed), b => bookingRow(b, naira(owes(b)) + ', until ' + clock(b.until) + (lagosDay(b.until) === T ? '' : ' ' + tiny(lagosDay(b.until))), quick('Open', () => openBooking(b.id)))),
+    list('Tomorrow', morrow, b => bookingRow(b, b.status === 'Confirmed' ? 'arrives' : 'leaves', b.send[0] ? el('a', { className: 'do light', href: b.send[0].url, target: '_blank', rel: 'noopener', textContent: 'Message' }) : null)),
+    list('Still owe you', debt, b => bookingRow(b, naira(owes(b)), quick('Record', () => openPayment(b)))),
+  ];
+  return [el('div', { className: 'wall' }, el('div', { className: 'wrap' }, el('h1', { textContent: say(T, { weekday: 'long', day: 'numeric', month: 'long' }) }), el('p', { style: 'margin-top:4px', textContent: parts.length ? parts.join(', ') : 'Nothing needs you right now' }), board)),
+    el('div', { className: 'wrap page' }, data.missing.length ? el('p', { className: 'tell warn', style: 'margin:0 0 24px', textContent: 'Guests cannot ' + (data.missing.some(m => m !== 'Shop WhatsApp') ? 'see where to pay' : 'message you') + ' yet. Fill in ' + data.missing.join(', ') + ' in the Settings tab of your Google Sheet.' }) : null, sections, button('Add a booking', () => openAdd(), 'other'))];
+}
+
+function calendarPage() {
+  const T = data.today, N = 90, W = 44, wide = e => { e.style.setProperty('--n', N); return e; };
+  const head = el('div', { className: 'line head', attrs: { 'aria-hidden': 'true' } }, el('div', { className: 'tag' }), wide(el('div', { className: 'days' }, Array.from({ length: N }, (_, i) => { const d = T + i; return el('span', { className: i ? '' : 'now' }, i === 0 || say(d, { day: 'numeric' }) === '1' ? say(d, { month: 'short' }) : say(d, { weekday: 'short' }), el('b', { textContent: say(d, { day: 'numeric' }) })); }))));
+  const lines = data.apartments.map(a => {
+    const tag = el('div', { className: 'tag', textContent: number(a.id), title: a.name }); tag.style.setProperty('--tint', tint(a.id));
+    const row = wide(el('div', { className: 'days', onclick(e) { if (e.target === row) openDay(a.id, T + Math.min(N - 1, Math.floor(e.offsetX / W))); } }, taken(a.id).filter(b => b.to > T && b.from < T + N).map(b => {
+      const from = Math.max(0, (b.from - T + .5) * W), to = Math.min(N * W, (b.to - T + .5) * W), guest = !!b.status;
+      const bar = el('button', { className: 'bar' + (!guest ? ' shut' : b.status === 'Hold' ? ' hold' : ''), type: 'button', textContent: guest ? b.name : b.source, onclick: () => guest ? openBooking(b.id) : openShut(b), attrs: { 'aria-label': (guest ? b.name + ', ' + b.status.toLowerCase() : 'Blocked, ' + b.source) + ', ' + a.name + ', ' + stayText(b) } });
+      bar.style.left = from + 1 + 'px'; bar.style.width = to - from - 3 + 'px'; return bar;
+    })));
+    return el('div', { className: 'line' }, tag, row);
+  });
+  return el('div', { className: 'wrap page' }, el('h1', { textContent: 'Calendar' }), el('p', { className: 'small', style: 'margin-top:6px', textContent: 'Tap an empty day to add a booking or block it. Slide sideways for later dates.' }), el('div', { className: 'cal', tabIndex: 0, attrs: { role: 'region', 'aria-label': 'Bookings for the next ' + N + ' days' } }, head, lines),
+    el('div', { className: 'key-to small' }, data.apartments.map(a => el('span', { textContent: number(a.id) + ' ' + a.name }))), el('div', { className: 'pair' }, button('Add a booking', () => openAdd()), button('Block dates', () => openBlock(), 'other')));
+}
+
+const FILTERS = { now: ['Now and coming', b => ['Hold', 'Confirmed', 'Checked In'].includes(b.status)], owe: ['Still owe', b => ['Confirmed', 'Checked In', 'Checked Out'].includes(b.status) && owes(b) > 0], past: ['Ended lately', b => ['Checked Out', 'Cancelled', 'Expired'].includes(b.status)], all: ['All', () => true] };
+function bookingsPage() {
+  const out = el('div'), box = el('input', { className: 'field', type: 'search', value: search, placeholder: 'Name, phone or booking number', attrs: { 'aria-label': 'Search bookings' }, oninput() { search = box.value; draw(); } });
+  const pick = el('select', { className: 'field', attrs: { 'aria-label': 'Which bookings' }, onchange() { filter = pick.value; draw(); } }, Object.keys(FILTERS).map(k => el('option', { value: k, textContent: FILTERS[k][0] }))); pick.value = filter;
+  function draw() {
+    const w = search.trim().toLowerCase(), d = w.replace(/\D/g, '').replace(/^0/, ''), hit = b => (b.name + ' ' + b.id + ' ' + flat(b.apt).name).toLowerCase().includes(w) || d.length > 3 && b.phone.includes(d);
+    const found = data.bookings.filter(b => w ? hit(b) : FILTERS[filter][1](b)).sort((x, y) => filter === 'past' && !w ? y.to - x.to : x.from - y.from);
+    out.replaceChildren(found.length ? el('ul', { className: 'rows' }, found.map(b => bookingRow(b, stayText(b), el('span', { className: 'small', textContent: b.status === 'Hold' && b.claimed ? 'Check bank' : b.status })))) : el('p', { className: 'tell', textContent: w ? 'Nothing matches. Bookings that ended over 14 days ago are only in the Sheet.' : 'No bookings here.' }));
+  }
+  draw(); return el('div', { className: 'wrap page' }, el('h1', { textContent: 'Bookings' }), box, pick, out, button('Add a booking', () => openAdd()));
+}
+
+function apartmentsPage() {
+  return el('div', { className: 'wrap page' }, el('h1', { textContent: 'Apartments' }), el('ul', { className: 'rows' }, data.apartments.map(a => el('li', {}, el('button', { className: 'see', type: 'button', onclick: () => openFlat(a) }, el('strong', { textContent: number(a.id) + '  ' + a.name + (a.active ? '' : ' (paused)') }), el('span', { textContent: naira(a.week) + ' weekdays, ' + naira(a.weekend) + ' weekends' })), button('Edit', () => openFlat(a), 'do light')))),
+    el('a', { className: 'other', href: data.site, target: '_blank', rel: 'noopener', textContent: 'See the booking website' }), button('Lock this page', () => { pin = ''; keepPin(''); lock(); }, 'other'),
+    el('p', { className: 'small', style: 'margin-top:12px', textContent: 'Lock it before you lend someone this phone. Bank details, photos and new apartments are changed in the Google Sheet.' }));
+}
+function openFlat(a) {
+  const error = errorLine(), f = { week: amountField(a.week), weekend: amountField(a.weekend), cleaning: amountField(a.cleaning), caution: amountField(a.caution), min: amountField(a.min) }, on = el('input', { type: 'checkbox', checked: a.active }), go = el('button', { className: 'main', textContent: 'Save' }), v = k => f[k].value === '' ? null : Number(f[k].value);
+  openSheet(a.name, el('form', { onsubmit(e) { e.preventDefault(); act(go, error, 'saveApartment', a.id, { week: v('week'), weekend: v('weekend'), cleaning: v('cleaning'), caution: v('caution'), min: v('min'), active: on.checked }); } },
+    el('div', { className: 'pair' }, el('label', {}, 'Weekday night', f.week), el('label', {}, 'Friday, Saturday', f.weekend), el('label', {}, 'Cleaning fee', f.cleaning), el('label', {}, 'Caution fee', f.caution), el('label', {}, 'Minimum nights', f.min)),
+    el('label', { className: 'tick', style: 'margin-top:20px' }, on, 'Show on the booking website'), el('p', { className: 'small', style: 'margin-top:12px', textContent: 'New prices are for new bookings only.' }), error, go));
+}
+
+// ---------- moving around ----------
+const PAGES = { '#/calendar': calendarPage, '#/bookings': bookingsPage, '#/apartments': apartmentsPage };
+function render() {
+  if (!data) return;
+  const cal = document.querySelector('.cal'), x = cal ? cal.scrollLeft : 0, here = PAGES[location.hash] ? location.hash : '#/';
+  $('view').replaceChildren(...[(PAGES[here] || todayPage)()].flat());
+  document.querySelectorAll('#tabs a').forEach(a => a.getAttribute('href') === here ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (x && document.querySelector('.cal')) document.querySelector('.cal').scrollLeft = x;
+}
+/** Alert emails link straight to one booking. */
+function linked() { const m = /^#\/booking\/([\w-]+)$/.exec(location.hash); if (m && data) { history.replaceState(null, '', '#/'); render(); openBooking(m[1]); } }
+addEventListener('hashchange', () => { if (/^#\/booking\//.test(location.hash)) return linked(); render(); scrollTo(0, 0); });
+$('again').onclick = async () => { const b = $('again'); if (busy || b.disabled) return; b.disabled = true; b.textContent = 'Checking…'; try { await load(); render(); note('Up to date'); } catch (e) { note(e.message); } b.disabled = false; b.textContent = 'Refresh'; };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && data && !busy && !sheet.open && Date.now() - loaded > 60000) load().then(() => { if (!sheet.open) render(); }, () => {}); });
+
+if (pin) { $('view').replaceChildren(el('p', { className: 'wrap page', textContent: 'Getting your key board…', attrs: { role: 'status' } })); load().then(() => { render(); linked(); }, e => lock(e.message)); } else lock();
+</script>
+</body>
+</html>
