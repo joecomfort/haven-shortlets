@@ -230,12 +230,14 @@ function openBooking(id) {
     live && left > 0 && !(b.status === 'Expired' && b.to <= T) ? button('Record payment', () => openPayment(b), b.status === 'Confirmed' && b.from <= T ? 'other' : 'main') : null,
     b.status === 'Checked In' ? (b.to <= T ? button('Check out', x => act(x, error, 'checkOut', b.id)) : risky('Check out early', 'Yes, they have left', x => act(x, error, 'checkOut', b.id))) : null,
     b.send.map(m => el('a', { className: 'other', href: m.url, target: '_blank', rel: 'noopener', textContent: m.label })),
+    ['Confirmed', 'Checked In'].includes(b.status) && b.to >= T ? button('Add nights', () => openExtend(b), 'other') : null,
     b.status === 'Hold' ? button('Hold for 3 more hours', x => act(x, error, 'holdLonger', b.id), 'other') : null,
     el('dl', { className: 'sum' },
       line('Apartment', flat(b.apt).name), line('Check-in', short(b.from)), line('Check-out', short(b.to)), line('Nights', String(b.to - b.from)), line('Guests', String(b.guests)),
       line('Phone', el('a', { href: 'tel:+' + b.phone, textContent: '+' + b.phone })), line('Came from', b.source + (b.agent ? ', ' + b.agent : '')), line('Booking number', b.id),
       line('Stay', naira(b.stay)), line('Cleaning', naira(b.cleaning)), line('Caution fee', naira(b.caution)), line('Total', naira(b.due), 'all'), line('Paid', naira(b.paid)), left > 0 ? line('Left to pay', naira(left), 'all') : null,
       receipts.map((u, i) => line('Receipt ' + (i + 1), el('a', { href: u, target: '_blank', rel: 'noopener', textContent: 'Open picture' })))),
+    b.stayPage ? el('a', { className: 'other', href: local(b.stayPage), target: '_blank', rel: 'noopener', textContent: 'See their stay page' }) : null,
     plain ? el('p', { className: 'small', style: 'margin-top:10px', textContent: 'Notes: ' + plain }) : null,
     b.status === 'Hold' ? risky('Free these dates', 'Yes, let other guests book them', x => act(x, error, 'freeDates', b.id)) : null,
     b.status === 'Confirmed' ? risky('Cancel this booking', 'Yes, cancel and free the dates', x => act(x, error, 'cancelBooking', b.id)) : null);
@@ -249,11 +251,31 @@ function openPayment(b) {
   openSheet('Record payment', el('p', { style: 'margin-top:8px', textContent: b.name + ' owes ' + naira(left) + '. Open your bank app and see the money first.' }),
     el('form', { onsubmit(e) { e.preventDefault(); act(go, error, 'recordPayment', b.id, Number(amount.value), b.paid); } }, el('label', {}, 'Amount that reached your bank', amount), tells, error, go), button('Back', () => openBooking(b.id), 'other'));
 }
+const pictures = list => list.map((u, i) => el('a', { href: u, target: '_blank', rel: 'noopener', textContent: 'Picture ' + (i + 1), style: 'margin-right:14px' }));
+function openExtend(b) {
+  const error = errorLine(), nights = amountField(1), price = amountField(''), tells = el('p', { className: 'tell' }), go = el('button', { className: 'main', textContent: 'Add the nights' }); nights.min = 1;
+  const cost = n => quote(flat(b.apt), data.prices, b.to, b.to + n).stay;
+  const draw = () => { const n = Math.min(30, Math.max(0, Math.floor(Number(nights.value)))), free = n && isFree(b.apt, b.to, b.to + n); tells.className = 'tell' + (n && !free ? ' bad' : ''); tells.textContent = !n ? 'Enter how many nights to add.' : !free ? 'Someone already has one of those nights.' : 'They leave on ' + short(b.to + n) + ' and owe ' + naira(price.value === '' ? cost(n) : Number(price.value)) + ' more.'; price.placeholder = n ? String(cost(n)) : ''; };
+  nights.oninput = price.oninput = draw; draw();
+  openSheet('Add nights for ' + b.name, el('form', { onsubmit(e) { e.preventDefault(); const n = Number(nights.value); act(go, error, 'extendStay', b.id, n, price.value === '' ? cost(n) : Number(price.value)); } },
+    el('div', { className: 'pair' }, el('label', {}, 'Nights to add', nights), el('label', {}, 'Price for them', price)), tells, error, go), button('Back', () => openBooking(b.id), 'other'));
+}
+function openRepair(f) {
+  const error = errorLine();
+  openSheet(flat(f.apt).name, el('p', { style: 'margin-top:8px', textContent: f.problem }), el('p', { className: 'small', style: 'margin-top:8px' }, 'Reported ' + tiny(f.day) + (f.urgent ? ', urgent' : '') + '. ' + f.status + '. ', pictures(f.photos)), error, button('It is fixed', x => act(x, error, 'repairFixed', f.id)));
+}
+function openCleaner(c) {
+  const error = errorLine();
+  openSheet(c.name, el('p', { className: 'small', style: 'margin-top:8px', textContent: 'Cleans ' + c.apts + '. This link always shows their jobs. They need no password.' }), error, c.send ? el('a', { className: 'main', href: c.send, target: '_blank', rel: 'noopener', textContent: 'Send their link on WhatsApp' }) : null,
+    el('a', { className: 'other', href: local(c.page), target: '_blank', rel: 'noopener', textContent: 'See their page' }), risky('Make a new link', 'Yes, stop the old link', x => act(x, error, 'newCleanerLink', c.name)));
+}
+/** On this computer the pages open here, not on the live website. */
+const local = url => location.hostname === 'localhost' ? url.replace(data.site, '/') : url;
 function openRefund(f) {
   const error = errorLine(), keep = amountField(0), why = el('input', { className: 'field', type: 'text', maxLength: 200 }), whyBox = el('label', { hidden: true }, 'Why are you keeping it?', why), tells = el('p', { className: 'tell' }), go = el('button', { className: 'main', textContent: 'I have sent the refund' });
   const draw = () => { const v = Math.max(0, Number(keep.value)); whyBox.hidden = !v; tells.textContent = 'Send ' + naira(Math.max(0, f.held - v)) + ' from your bank app.'; };
   keep.oninput = draw; draw();
-  openSheet('Refund ' + (f.name || f.id), el('p', { style: 'margin-top:8px', textContent: flat(f.apt).name + '. You are holding ' + naira(f.held) + '.' }),
+  openSheet('Refund ' + (f.name || f.id), el('p', { style: 'margin-top:8px', textContent: flat(f.apt).name + '. You are holding ' + naira(f.held) + '.' }), f.problem ? el('p', { className: 'tell warn' }, 'The cleaner found: ' + f.problem + ' ', pictures(f.photos)) : null,
     el('form', { onsubmit(e) { e.preventDefault(); act(go, error, 'refundCaution', f.id, Number(keep.value), why.value); } }, el('label', {}, 'Amount you are keeping for damage', keep), whyBox, tells, error, go));
 }
 
@@ -317,7 +339,8 @@ function todayPage() {
     list('Arriving', arriving, b => bookingRow(b, b.from < T ? 'was due ' + short(b.from) : plural(b.to - b.from, 'night') + (owes(b) > 0 ? ', owes ' + naira(owes(b)) : ''), quick('Check in', () => openBooking(b.id)))),
     list('Leaving', leaving, b => bookingRow(b, b.to < T ? 'was due out ' + short(b.to) : 'today' + (owes(b) > 0 ? ', owes ' + naira(owes(b)) : ''), quick('Check out', x => act(x, null, 'checkOut', b.id)))),
     list('Never checked in', missed, b => bookingRow(b, stayText(b)), 'These dates have passed. Open each one to cancel it.'),
-    list('Cleaning', jobs, j => el('li', {}, el('div', { className: 'see' }, el('strong', { textContent: flat(j.apt).name }), el('span', { textContent: (j.day < T ? 'since ' + tiny(j.day) : j.day === T ? 'today' : 'tomorrow') + (j.who ? ', ' + j.who : '') + (j.status === 'Not Started' ? '' : ', ' + j.status.toLowerCase()) + (j.problem ? ': ' + j.problem : '') })), j.day <= T ? quick('Ready', x => act(x, null, 'cleaning', j.id, 'Ready')) : null)),
+    list('Cleaning', jobs, j => el('li', {}, el('div', { className: 'see' }, el('strong', { textContent: flat(j.apt).name }), el('span', { textContent: (j.day < T ? 'since ' + tiny(j.day) : j.day === T ? 'today' : 'tomorrow') + (j.who ? ', ' + j.who : '') + (j.status === 'Not Started' ? '' : ', ' + j.status.toLowerCase()) + (j.problem ? ': ' + j.problem + ' ' : '') }), pictures(j.photos)), j.send && j.status === 'Not Started' ? el('a', { className: 'do light', href: j.send, target: '_blank', rel: 'noopener', textContent: 'Message' }) : null, j.day <= T ? quick('Ready', x => act(x, null, 'cleaning', j.id, 'Ready')) : null)),
+    list('Problems to fix', data.repairs, f => el('li', {}, el('button', { className: 'see', type: 'button', onclick: () => openRepair(f) }, el('strong', { textContent: flat(f.apt).name + (f.urgent ? ', urgent' : '') }), el('span', { textContent: f.problem })), quick('Open', () => openRepair(f)))),
     list('Caution fees to refund', data.fees, f => el('li', {}, el('button', { className: 'see', type: 'button', onclick: () => openRefund(f) }, el('strong', { textContent: f.name || f.id }), el('span', { textContent: flat(f.apt).name + ', ' + naira(f.held - f.taken) + (f.status === 'Disputed' ? ', disputed' : '') })), quick('Refund', () => openRefund(f)))),
     list('Waiting for payment', holds.filter(b => !b.claimed), b => bookingRow(b, naira(owes(b)) + ', until ' + clock(b.until) + (lagosDay(b.until) === T ? '' : ' ' + tiny(lagosDay(b.until))), quick('Open', () => openBooking(b.id)))),
     list('Tomorrow', morrow, b => bookingRow(b, b.status === 'Confirmed' ? 'arrives' : 'leaves', b.send[0] ? el('a', { className: 'do light', href: b.send[0].url, target: '_blank', rel: 'noopener', textContent: 'Message' }) : null)),
@@ -357,6 +380,7 @@ function bookingsPage() {
 
 function apartmentsPage() {
   return el('div', { className: 'wrap page' }, el('h1', { textContent: 'Apartments' }), el('ul', { className: 'rows' }, data.apartments.map(a => el('li', {}, el('button', { className: 'see', type: 'button', onclick: () => openFlat(a) }, el('strong', { textContent: number(a.id) + '  ' + a.name + (a.active ? '' : ' (paused)') }), el('span', { textContent: naira(a.week) + ' weekdays, ' + naira(a.weekend) + ' weekends' })), button('Edit', () => openFlat(a), 'do light')))),
+    data.cleaners.length ? el('section', {}, el('h2', { textContent: 'Cleaners' }), el('ul', { className: 'rows' }, data.cleaners.map(c => el('li', {}, el('button', { className: 'see', type: 'button', onclick: () => openCleaner(c) }, el('strong', { textContent: c.name }), el('span', { textContent: c.apts })), button('Link', () => openCleaner(c), 'do light'))))) : null,
     el('a', { className: 'other', href: data.site, target: '_blank', rel: 'noopener', textContent: 'See the booking website' }), button('Lock this page', () => { pin = ''; keepPin(''); lock(); }, 'other'),
     el('p', { className: 'small', style: 'margin-top:12px', textContent: 'Lock it before you lend someone this phone. Bank details, photos and new apartments are changed in the Google Sheet.' }));
 }
