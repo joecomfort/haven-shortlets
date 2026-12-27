@@ -20,7 +20,7 @@ h1{font-size:30px}h2{font-size:22px}
 h1:focus,h2:focus{outline:none}
 p,ul,dl,dd{margin:0;padding:0}ul{list-style:none}
 a{color:var(--ink)}.main{color:#fff}
-button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .wall :focus-visible,.top :focus-visible{outline-color:#fff}
 .wrap{max-width:860px;margin:0 auto;padding:0 16px}
@@ -201,11 +201,11 @@ addEventListener('popstate', () => { if (sheet.open) sheet.close(); });
 /** Sends one change, then shows the result. Everything is locked meanwhile, so nothing is sent twice. */
 async function act(button, error, action, ...args) {
   if (busy) return;
-  const old = button.textContent, all = [...document.querySelectorAll('#sheet button, #sheet input, #sheet select, #view .do')].filter(x => !x.disabled);
+  const old = button.textContent, all = [...document.querySelectorAll('#sheet button, #sheet input, #sheet select, #sheet textarea, #view .do')].filter(x => !x.disabled);
   busy = true; all.forEach(x => { x.disabled = true; }); button.textContent = 'Saving…'; if (error) error.textContent = '';
   try {
     const d = await api(action, ...(typeof args[0] === 'function' ? [await args[0]()] : args)), done = d.done || {};
-    if (d.money) data.money = d.money; else take(d);
+    if (d.money) data.money = d.money; else if (d.guests) data.guests = d.guests; else take(d);
     busy = false; render();
     if (done.url) openSheet(done.say, el('p', { className: 'small', style: 'margin-top:8px', textContent: 'WhatsApp opens with the message ready. You press send.' }), el('a', { className: 'main', href: done.url, target: '_blank', rel: 'noopener', textContent: done.label }), el('button', { className: 'other', type: 'button', textContent: 'Not now', onclick: closeSheet }));
     else { closeSheet(); note(done.say || 'Saved'); }
@@ -309,7 +309,7 @@ const dayIn = i => i.value ? Date.parse(i.value) / 864e5 : 0;
 const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(16).padStart(2, '0')).join('');
 function openAdd(apt, day) {
   const key = newKey(), error = errorLine(), a = pickFlat(apt), from = dateField(day), to = dateField(day ? day + 1 : 0), text = (o = {}) => el('input', { className: 'field', type: 'text', maxLength: 60, ...o });
-  const name = text({ required: true }), phone = text({ type: 'tel', required: true, placeholder: '0803 123 4567' }), guests = el('select', { className: 'field' }), source = el('select', { className: 'field' }, ['WhatsApp', 'Instagram', 'Agent', 'Walk-in'].map(s => el('option', { textContent: s })));
+  const agree = el('input', { type: 'checkbox' }), name = text({ required: true }), phone = text({ type: 'tel', required: true, placeholder: '0803 123 4567' }), guests = el('select', { className: 'field' }), source = el('select', { className: 'field' }, ['WhatsApp', 'Instagram', 'Agent', 'Walk-in'].map(s => el('option', { textContent: s })));
   const price = amountField(''), paid = amountField(0), agent = text(), cut = amountField(0), agentBox = el('div', { className: 'pair', hidden: true }, el('label', {}, 'Agent name', agent), el('label', {}, 'Their commission', cut)), tells = el('p', { className: 'tell' }), go = el('button', { className: 'main' });
   function draw() {
     const x = flat(a.value), f = dayIn(from), t = dayIn(to), g = guests.value; if (guests.length !== x.guests) { guests.replaceChildren(...Array.from({ length: x.guests }, (_, i) => el('option', { value: i + 1, textContent: String(i + 1) }))); guests.value = Math.min(g || 1, x.guests); }
@@ -320,9 +320,9 @@ function openAdd(apt, day) {
     const q = quote(x, data.prices, f, t), stay = price.value === '' ? q.stay - q.discount : Number(price.value); price.placeholder = String(q.stay - q.discount);
     tells.className = 'tell good'; tells.textContent = 'Free. ' + plural(t - f, 'night') + ' comes to ' + naira(stay + q.cleaning + q.caution) + ', with cleaning ' + naira(q.cleaning) + ' and caution fee ' + naira(q.caution) + '.' + (t - f < x.min ? ' This is shorter than your minimum of ' + x.min + ' nights.' : '');
   }
-  const form = el('form', { oninput: draw, onsubmit(e) { e.preventDefault(); act(go, error, 'addBooking', { key, apartment: a.value, from: dayIn(from), to: dayIn(to), name: name.value, phone: phone.value, guests: Number(guests.value), source: source.value, stay: price.value === '' ? null : Number(price.value), received: Number(paid.value || 0), agent: agent.value, commission: Number(cut.value || 0) }); } },
+  const form = el('form', { oninput: draw, onsubmit(e) { e.preventDefault(); act(go, error, 'addBooking', { key, apartment: a.value, from: dayIn(from), to: dayIn(to), name: name.value, phone: phone.value, guests: Number(guests.value), source: source.value, stay: price.value === '' ? null : Number(price.value), received: Number(paid.value || 0), agent: agent.value, commission: Number(cut.value || 0), offers: agree.checked }); } },
     el('label', {}, 'Apartment', a), el('div', { className: 'pair' }, el('label', {}, 'Check-in', from), el('label', {}, 'Check-out', to)), tells,
-    el('label', {}, 'Guest name', name), el('label', {}, 'Guest phone', phone), el('div', { className: 'pair' }, el('label', {}, 'Guests', guests), el('label', {}, 'Came from', source)), agentBox,
+    el('label', {}, 'Guest name', name), el('label', {}, 'Guest phone', phone), el('div', { className: 'pair' }, el('label', {}, 'Guests', guests), el('label', {}, 'Came from', source)), agentBox, el('label', { className: 'tick' }, agree, 'They agreed to get offers on WhatsApp'),
     el('label', {}, 'Price for the stay', el('span', { className: 'small', textContent: 'Change this only if you agreed another price. Cleaning and caution fee are added.' }), price),
     el('label', {}, 'Amount already in your bank', el('span', { className: 'small', textContent: 'Leave 0 to hold the dates for ' + data.holdMinutes + ' minutes.' }), paid), error, go);
   draw(); openSheet('Add a booking', form);
@@ -398,7 +398,7 @@ function bookingsPage() {
     const found = data.bookings.filter(b => w ? hit(b) : FILTERS[filter][1](b)).sort((x, y) => filter === 'past' && !w ? y.to - x.to : x.from - y.from);
     out.replaceChildren(found.length ? el('ul', { className: 'rows' }, found.map(b => bookingRow(b, stayText(b), el('span', { className: 'small', textContent: b.status === 'Hold' && b.claimed ? 'Check bank' : b.status })))) : el('p', { className: 'tell', textContent: w ? 'Nothing matches. Bookings that ended over 14 days ago are only in the Sheet.' : 'No bookings here.' }));
   }
-  draw(); return el('div', { className: 'wrap page' }, el('h1', { textContent: 'Bookings' }), box, pick, out, button('Add a booking', () => openAdd()));
+  draw(); return el('div', { className: 'wrap page' }, el('h1', { textContent: 'Bookings' }), box, pick, out, button('Add a booking', () => openAdd()), el('a', { className: 'other', href: '#/guests', textContent: 'Past guests' }));
 }
 
 function apartmentsPage() {
@@ -418,16 +418,18 @@ function openFlat(a) {
 let month = 0; // The first day of the month on show. 0 is this month
 const monthName = m => say(m.from, { month: 'long', year: 'numeric' }), shown = () => data.money.months.find(m => m.from === month) || data.money.months[0];
 const minus = v => v ? el('span', { className: 'less', textContent: '−' + naira(v) }) : naira(0), signed = v => v < 0 ? '−' + naira(-v) : naira(v);
-/** The money is added up only when this page is opened, so the other pages stay quick. */
-function getMoney() {
-  const d = data; if (d.asking) return; d.asking = true; d.moneyError = '';
-  api('money').then(m => { d.money = m; }, e => { d.moneyError = e.message; if (/PIN/.test(e.message)) lock(e.message); }).then(() => { d.asking = false; if (data === d && !busy && !sheet.open && location.hash === '#/money') render(); });
+/** Money and past guests are fetched only when their page is opened, so the other pages stay quick. */
+function fetchPart(part) {
+  const d = data, waiting = 'asking_' + part, failed = part + 'Error'; if (d[waiting]) return; d[waiting] = true; d[failed] = '';
+  api(part).then(x => { d[part] = x; }, e => { d[failed] = e.message; if (/PIN/.test(e.message)) lock(e.message); }).then(() => { d[waiting] = false; if (data === d && !busy && !sheet.open && location.hash === '#/' + part) render(); });
+}
+/** What shows until that part has arrived. */
+function partComing(part, title, words) {
+  const failed = data[part + 'Error']; if (!failed) fetchPart(part);
+  return el('div', { className: 'wrap page' }, el('h1', { textContent: title }), failed ? [el('p', { className: 'tell bad', textContent: failed }), button('Try again', () => { fetchPart(part); render(); })] : el('p', { style: 'margin-top:12px', textContent: words, attrs: { role: 'status' } }));
 }
 function moneyPage() {
-  if (!data.money) {
-    if (!data.moneyError) getMoney();
-    return el('div', { className: 'wrap page' }, el('h1', { textContent: 'Money' }), data.moneyError ? [el('p', { className: 'tell bad', textContent: data.moneyError }), button('Try again', () => { getMoney(); render(); })] : el('p', { style: 'margin-top:12px', textContent: 'Adding up your money…', attrs: { role: 'status' } }));
-  }
+  if (!data.money) return partComing('money', 'Money', 'Adding up your money…');
   const M = data.money, m = shown(), now = m === M.months[0], owing = M.landlords.filter(l => l.apts.length || l.owed), groups = {};
   const pick = el('select', { className: 'field pickmonth', attrs: { 'aria-label': 'Month' }, onchange() { month = Number(pick.value); render(); } }, M.months.map((x, i) => el('option', { value: x.from, textContent: monthName(x) + (i ? '' : ', so far') }))); pick.value = m.from;
   m.costs.forEach(e => { if (e.charge !== 'Landlord') groups[e.category] = (groups[e.category] || 0) + e.amount; });
@@ -489,13 +491,55 @@ function openLandlord(id) {
     x.payouts.length ? [el('h3', { style: 'margin-top:22px;font-size:18px', textContent: 'What you sent them' }), x.payouts.flatMap(p => [el('p', { style: 'margin-top:8px', textContent: naira(p.amount) + ' on ' + short(p.day) + (p.note ? ', ' + p.note : '') }), risky('Remove this payment', 'Yes, it was a mistake', b => act(b, error, 'removePayout', p.id))])].flat() : null);
 }
 
+// ---------- past guests ----------
+/** The next empty nights of one apartment, starting from tomorrow, long enough for its minimum stay. 0 when there are none in 60 days. */
+function nextFree(a) {
+  const T = data.today, end = T + 60;
+  for (let d = T + 1; d < end; d++) if (isFree(a.id, d, d + Math.max(1, a.min))) { let to = d + 1; while (to < end && isFree(a.id, to, to + 1)) to++; return { from: d, to, open: to === end }; }
+  return null;
+}
+const freeText = f => f.open ? 'free from ' + short(f.from) : 'free ' + short(f.from) + ' to ' + short(f.to);
+const agoText = day => { const n = data.today - day; return n < 1 ? 'today' : n === 1 ? 'yesterday' : n < 60 ? n + ' days ago' : Math.round(n / 30) + ' months ago'; };
+let guestFilter = 'ready';
+const GROUPS = { ready: ['Ready for an offer', g => !g.why], sent: ['Offer sent', g => g.sent], top: ['Spent the most', g => g.stays], all: ['Everyone', () => true] };
+function guestsPage() {
+  if (!data.guests) return partComing('guests', 'Past guests', 'Getting your guests…');
+  const P = data.guests.people, stayed = P.filter(g => g.stays), again = P.filter(g => g.stays > 1), sent = P.filter(g => g.sent), back = P.filter(g => g.back);
+  const pick = el('select', { className: 'field pickmonth', attrs: { 'aria-label': 'Which guests' }, onchange() { guestFilter = pick.value; render(); } }, Object.keys(GROUPS).map(k => el('option', { value: k, textContent: GROUPS[k][0] + ' (' + P.filter(GROUPS[k][1]).length + ')' }))); pick.value = guestFilter;
+  const found = P.filter(GROUPS[guestFilter][1]).sort((x, y) => guestFilter === 'ready' ? x.last - y.last : guestFilter === 'sent' ? y.sent - x.sent : guestFilter === 'all' ? x.name.localeCompare(y.name) : y.spent - x.spent);
+  const gaps = data.apartments.filter(a => a.active).map(a => ({ a, f: nextFree(a) })).filter(x => x.f && x.f.from <= data.today + 14).sort((x, y) => x.f.from - y.f.from);
+  return el('div', { className: 'wrap page' }, el('h1', { textContent: 'Past guests' }),
+    el('p', { style: 'margin-top:8px', textContent: again.length + ' of ' + plural(stayed.length, 'past guest') + ' stayed more than once.' + (sent.length ? ' ' + back.length + ' of ' + sent.length + ' booked again after your offer.' : '') }),
+    data.guests.template ? null : el('p', { className: 'tell warn', textContent: 'The Come Back Offer message is missing or turned off in the Messages tab of your Google Sheet.' }), pick,
+    found.length ? el('ul', { className: 'rows' }, found.map(g => el('li', {}, el('button', { className: 'see', type: 'button', onclick: () => openGuest(g.phone) }, el('strong', { textContent: g.name }), el('span', { textContent: guestFilter === 'top' ? plural(g.stays, 'stay') + ', ' + naira(g.spent) : guestFilter === 'sent' ? 'Sent ' + tiny(g.sent) + (g.back ? ', booked again' : '') : g.why || flat(g.apt).name + ', left ' + agoText(g.last) })), !g.why && data.guests.template ? quick('Offer', () => openOffer(g.phone)) : button('Open', () => openGuest(g.phone), 'do light'))))
+      : el('p', { className: 'tell', textContent: guestFilter === 'ready' ? 'Nobody is ready today. Guests show here after they leave, if they agreed to get offers.' : 'Nobody here yet.' }),
+    list('Empty nights to fill', gaps, x => el('li', { style: 'padding:12px 0' }, el('div', {}, el('strong', { style: 'display:block', textContent: x.a.name }), el('span', { className: 'small', textContent: freeText(x.f).replace(/^f/, 'F') }))), 'Free in the next 14 days.'));
+}
+function openGuest(phone) {
+  const g = data.guests.people.find(x => x.phone === phone), error = errorLine();
+  openSheet(g.name, el('p', { className: 'tell' + (g.careful ? ' bad' : g.why ? '' : ' good'), textContent: g.why ? g.why + '.' : 'Ready for an offer.' }), !g.why && data.guests.template ? button('Write an offer', () => openOffer(phone)) : null, error,
+    el('dl', { className: 'sum' }, line('Phone', el('a', { href: 'tel:+' + g.phone, textContent: '+' + g.phone })), line('Stays', String(g.stays)), line('Nights', String(g.nights)), line('Spent on stays', naira(g.spent)), g.last ? line('Last stay', flat(g.apt).name + ', left ' + short(g.last)) : null, g.sent ? line('Last offer', short(g.sent)) : null, line('Agreed to offers', g.agreed ? 'Yes' : 'No')),
+    g.agreed ? risky('Stop offers to them', 'Yes, they asked to stop', x => act(x, error, 'setOffers', phone, false)) : risky('They agreed to get offers', 'Yes, they told me so', x => act(x, error, 'setOffers', phone, true)));
+}
+function openOffer(phone) {
+  const g = data.guests.people.find(x => x.phone === phone), options = data.apartments.filter(a => a.active).map(a => ({ a, f: nextFree(a) })).filter(x => x.f), error = errorLine();
+  if (!options.length) return openSheet('No empty nights', el('p', { style: 'margin-top:8px', textContent: 'Every apartment is full for the next 60 days, so there is nothing to offer ' + g.name + ' yet.' }));
+  const pick = el('select', { className: 'field' }, options.map(x => el('option', { value: x.a.id, textContent: number(x.a.id) + '  ' + x.a.name + (x.a.id === g.apt ? ' (stayed here)' : '') }))), text = el('textarea', { className: 'field', rows: 7, maxLength: 1000 }), tells = el('p', { className: 'small', style: 'margin-top:8px' });
+  const send = el('a', { className: 'main', target: '_blank', rel: 'noopener', textContent: 'Open WhatsApp' }), sent = button('I have sent it', x => act(x, error, 'offerSent', phone), 'other');
+  if (options.some(x => x.a.id === g.apt)) pick.value = g.apt;
+  const link = () => { send.href = 'https://wa.me/' + g.phone + '?text=' + encodeURIComponent(text.value); };
+  const write = () => { const x = options.find(o => o.a.id === pick.value), words = { name: g.name, business: data.name, apartment: x.a.name, checkin: tiny(x.f.from), checkout: tiny(x.f.to), link: data.site + '#/apartment/' + x.a.id }; tells.textContent = x.a.name + ' is ' + freeText(x.f) + '. From ' + naira(x.a.week) + ' a night.'; text.value = data.guests.template.replace(/\{(\w+)\}/g, (all, w) => words[w] === undefined ? all : words[w]); link(); };
+  pick.onchange = write; text.oninput = link; write();
+  openSheet('Offer for ' + g.name, el('label', {}, 'Which apartment?', pick), tells, el('label', {}, 'Your message', text), send, el('p', { className: 'small', style: 'margin-top:8px', textContent: 'You press send in WhatsApp, then come back here so they do not get another one too soon.' }), error, sent);
+}
+
 // ---------- moving around ----------
-const PAGES = { '#/calendar': calendarPage, '#/bookings': bookingsPage, '#/money': moneyPage, '#/apartments': apartmentsPage };
+const PAGES = { '#/calendar': calendarPage, '#/bookings': bookingsPage, '#/money': moneyPage, '#/guests': guestsPage, '#/apartments': apartmentsPage };
 function render() {
   if (!data) return;
   const cal = document.querySelector('.cal'), x = cal ? cal.scrollLeft : 0, here = PAGES[location.hash] ? location.hash : '#/';
   $('view').replaceChildren(...[(PAGES[here] || todayPage)()].flat());
-  document.querySelectorAll('#tabs a').forEach(a => a.getAttribute('href') === here ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  document.querySelectorAll('#tabs a').forEach(a => a.getAttribute('href') === (here === '#/guests' ? '#/bookings' : here) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (x && document.querySelector('.cal')) document.querySelector('.cal').scrollLeft = x;
 }
 /** Alert emails link straight to one booking. */
