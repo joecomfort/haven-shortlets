@@ -387,7 +387,7 @@ function drawBooking(saved) {
   const error = el('p', { className: 'err', attrs: { role: 'alert' } }), going = ['Confirmed', 'Checked In', 'Checked Out'].includes(b.status);
   const line = (t, v, c) => el('div', { className: c || '' }, el('dt', { textContent: t }), el('dd', { textContent: v }));
   const [title, cls, text] = hold ? (b.claimed ? ['We are checking your payment', 'warn', 'Your dates stay held while we check our bank. This page updates by itself.'] : ['Your dates are on hold', 'warn', '']) :
-    b.status === 'Confirmed' ? ['You are booked', 'good', 'Your payment is confirmed. We will send the address and directions on WhatsApp before you arrive.'] :
+    b.status === 'Confirmed' ? ['You are booked', 'good', 'Your payment is confirmed. ' + (b.stay ? 'Your stay page has the address, directions and house rules.' : 'We will send the address and directions on WhatsApp before you arrive.')] :
     b.status === 'Checked In' ? ['Welcome', 'good', 'Enjoy your stay.'] : b.status === 'Checked Out' ? ['Thank you for staying', 'good', 'Your caution fee is refunded within ' + site.refundHours + ' hours if nothing is damaged.'] :
     b.status === 'Cancelled' ? ['This booking was cancelled', 'bad', 'Message us if you did not expect this.'] : ['This hold has ended', 'bad', b.claimed ? 'We could not find your payment in time. If you have paid, send us your receipt on WhatsApp.' : 'The dates are open to other guests again. If you have already paid, tell us below.'];
   async function claim(button, receipt) {
@@ -405,6 +405,7 @@ function drawBooking(saved) {
     el('h1', { textContent: title, tabIndex: -1 }),
     el('p', { className: 'state ' + cls }, hold && !b.claimed ? el('span', { id: 'left', textContent: leftText(b.until) }) : text),
     going ? el('ul', { className: 'board mine' }, el('li', {}, fob(a, [el('span', { textContent: short(b.from) + ' to ' + short(b.to) }), el('span', { className: 'price', textContent: b.id })]))) : null,
+    b.stay ? el('a', { className: 'main', style: 'margin-top:22px', href: 'stay/#/' + b.stay, textContent: 'Open your stay page' }) : null,
     hold && !b.claimed ? el('section', { className: 'bank' }, el('h2', { textContent: 'Transfer ' + naira(b.total) }),
       b.bank ? [el('p', { style: 'margin-top:10px', textContent: b.bank.bank }), el('p', { className: 'no' }, el('span', { textContent: b.bank.number }), el('button', { type: 'button', textContent: 'Copy', async onclick() { try { await navigator.clipboard.writeText(b.bank.number); note('Account number copied'); } catch (e) { note('Press and hold the number to copy it'); } } })), el('p', { textContent: b.bank.name }), el('p', { className: 'small', style: 'margin-top:8px', textContent: 'Use ' + b.id + ' as the transfer note.' })]
         : el('p', { style: 'margin-top:10px', textContent: 'We will send you the account details on WhatsApp.' })) : null,
