@@ -60,6 +60,11 @@ section:first-child{margin-top:0}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .main,.other{display:flex;justify-content:center;align-items:center;width:100%;min-height:52px;margin-top:12px;padding:11px 16px;border-radius:10px;font-weight:700;text-align:center;text-decoration:none;border:2px solid var(--wall)}
 .main{background:var(--wall);color:#fff}.other{background:#fff;color:var(--ink)}
+.shots{margin-top:16px;border-top:2px solid var(--ink)}
+.shots li{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+.shots img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:10px;background:var(--mist)}
+.shots .other{margin-top:0;min-height:46px;padding:6px 8px;font-size:15px}.shots .other+.other{margin-top:8px}
+.shots strong{display:block;min-height:46px;padding-top:11px}
 .risk{border-color:var(--bad);color:var(--bad)}.risk.sure{background:var(--bad);color:#fff}
 button:disabled{opacity:.55;cursor:default}
 label{display:block;font-weight:600;margin-top:14px;min-width:0}
@@ -208,6 +213,7 @@ async function act(button, error, action, ...args) {
     if (d.money) data.money = d.money; else if (d.guests) data.guests = d.guests; else take(d);
     busy = false; render();
     if (done.url) openSheet(done.say, el('p', { className: 'small', style: 'margin-top:8px', textContent: 'WhatsApp opens with the message ready. You press send.' }), el('a', { className: 'main', href: done.url, target: '_blank', rel: 'noopener', textContent: done.label }), el('button', { className: 'other', type: 'button', textContent: 'Not now', onclick: closeSheet }));
+    else if (done.photos) openPhotos(done.photos, done.say);
     else { closeSheet(); note(done.say || 'Saved'); }
   } catch (x) {
     busy = false; all.forEach(y => { y.disabled = false; }); button.textContent = old;
@@ -401,15 +407,43 @@ function bookingsPage() {
   draw(); return el('div', { className: 'wrap page' }, el('h1', { textContent: 'Bookings' }), box, pick, out, button('Add a booking', () => openAdd()), el('a', { className: 'other', href: '#/guests', textContent: 'Past guests' }));
 }
 
+const MAX_PHOTOS = 10;
+function openPhotos(id, said) {
+  const a = flat(id), list = a.photos, room = MAX_PHOTOS - list.length, error = errorLine(), words = el('span', { textContent: list.length ? 'Add more photos' : 'Choose photos' });
+  const file = el('input', { type: 'file', accept: 'image/*', multiple: true, onchange() { sendPhotos(id, [...file.files], words, error); } });
+  const move = (from, to) => { const next = list.slice(); next.splice(to, 0, next.splice(from, 1)[0]); return next; };
+  openSheet('Photos of ' + a.name, said ? el('p', { className: 'tell good', textContent: said, attrs: { role: 'status' } }) : null,
+    el('p', { style: 'margin-top:8px', textContent: list.length ? 'Guests see the first photo first. Changes show on the booking website in about a minute.' : 'Guests see a drawing until you add photos. Take them in daylight, with the phone held sideways.' }),
+    room > 0 ? el('label', { className: 'other' }, words, file) : el('p', { className: 'tell', textContent: 'That is the most you can have, ' + MAX_PHOTOS + ' photos. Remove one to add another.' }), error,
+    list.length ? el('ul', { className: 'shots' }, list.map((src, i) => el('li', {}, el('img', { src, alt: 'Photo ' + (i + 1) + ' of ' + a.name, loading: 'lazy' }), el('div', {},
+      i ? button('Make it first', b => act(b, error, 'arrangePhotos', id, move(i, 0)), 'other') : el('strong', { textContent: 'First photo' }),
+      i > 1 ? button('Move up', b => act(b, error, 'arrangePhotos', id, move(i, i - 1)), 'other') : null,
+      risky('Remove', 'Yes, remove', b => act(b, error, 'arrangePhotos', id, list.filter((x, n) => n !== i))))))) : null);
+}
+/** Sends the photos one by one, so a bad network loses one photo and not all of them. */
+async function sendPhotos(id, files, words, error) {
+  if (busy || !files.length) return;
+  const room = MAX_PHOTOS - flat(id).photos.length, all = [...document.querySelectorAll('#sheet button, #sheet input, #view .do')].filter(x => !x.disabled), send = files.slice(0, room);
+  busy = true; all.forEach(x => { x.disabled = true; }); error.textContent = ''; let saved = 0, problem = '';
+  for (const f of send) {
+    words.textContent = send.length > 1 ? 'Saving ' + (saved + 1) + ' of ' + send.length + '…' : 'Saving…';
+    let small; try { small = await shrink(f); } catch (e) { problem = 'One picture could not be opened. Try another one.'; break; }
+    try { take(await api('addPhoto', id, small)); saved++; } catch (e) { problem = e.message; if (e.lost || e.refresh) await load().catch(() => {}); break; }
+  }
+  busy = false; if (!data) return; render();
+  const extra = files.length - send.length;
+  openPhotos(id, saved ? plural(saved, 'photo') + ' saved.' + (extra > 0 && !problem ? ' ' + extra + ' left out, because ' + MAX_PHOTOS + ' is the most.' : '') : '');
+  if (problem) sheet.querySelector('.err').textContent = problem;
+}
 function apartmentsPage() {
-  return el('div', { className: 'wrap page' }, el('h1', { textContent: 'Apartments' }), el('ul', { className: 'rows' }, data.apartments.map(a => el('li', {}, el('button', { className: 'see', type: 'button', onclick: () => openFlat(a) }, el('strong', { textContent: number(a.id) + '  ' + a.name + (a.active ? '' : ' (paused)') }), el('span', { textContent: naira(a.week) + ' weekdays, ' + naira(a.weekend) + ' weekends' })), button('Edit', () => openFlat(a), 'do light')))),
+  return el('div', { className: 'wrap page' }, el('h1', { textContent: 'Apartments' }), el('ul', { className: 'rows' }, data.apartments.map(a => el('li', {}, el('button', { className: 'see', type: 'button', onclick: () => openFlat(a) }, el('strong', { textContent: number(a.id) + '  ' + a.name + (a.active ? '' : ' (paused)') }), el('span', { textContent: naira(a.week) + ' weekdays, ' + naira(a.weekend) + ' weekends' }), el('span', { textContent: a.photos.length ? plural(a.photos.length, 'photo') : 'No photos yet, guests see a drawing' })), button('Edit', () => openFlat(a), 'do light')))),
     data.cleaners.length ? el('section', {}, el('h2', { textContent: 'Cleaners' }), el('ul', { className: 'rows' }, data.cleaners.map(c => el('li', {}, el('button', { className: 'see', type: 'button', onclick: () => openCleaner(c) }, el('strong', { textContent: c.name }), el('span', { textContent: c.apts })), button('Link', () => openCleaner(c), 'do light'))))) : null,
     el('a', { className: 'other', href: data.site, target: '_blank', rel: 'noopener', textContent: 'See the booking website' }), button('Lock this page', () => { pin = ''; keepPin(''); lock(); }, 'other'),
-    el('p', { className: 'small', style: 'margin-top:12px', textContent: 'Lock it before you lend someone this phone. Bank details, photos and new apartments are changed in the Google Sheet.' }));
+    el('p', { className: 'small', style: 'margin-top:12px', textContent: 'Lock it before you lend someone this phone. Bank details and new apartments are changed in the Google Sheet.' }));
 }
 function openFlat(a) {
   const error = errorLine(), f = { week: amountField(a.week), weekend: amountField(a.weekend), cleaning: amountField(a.cleaning), caution: amountField(a.caution), min: amountField(a.min) }, on = el('input', { type: 'checkbox', checked: a.active }), go = el('button', { className: 'main', textContent: 'Save' }), v = k => f[k].value === '' ? null : Number(f[k].value);
-  openSheet(a.name, el('form', { onsubmit(e) { e.preventDefault(); act(go, error, 'saveApartment', a.id, { week: v('week'), weekend: v('weekend'), cleaning: v('cleaning'), caution: v('caution'), min: v('min'), active: on.checked }); } },
+  openSheet(a.name, button(a.photos.length ? 'Photos (' + a.photos.length + ')' : 'Add photos', () => openPhotos(a.id), 'other'), el('form', { onsubmit(e) { e.preventDefault(); act(go, error, 'saveApartment', a.id, { week: v('week'), weekend: v('weekend'), cleaning: v('cleaning'), caution: v('caution'), min: v('min'), active: on.checked }); } },
     el('div', { className: 'pair' }, el('label', {}, 'Weekday night', f.week), el('label', {}, 'Friday, Saturday', f.weekend), el('label', {}, 'Cleaning fee', f.cleaning), el('label', {}, 'Caution fee', f.caution), el('label', {}, 'Minimum nights', f.min)),
     el('label', { className: 'tick', style: 'margin-top:20px' }, on, 'Show on the booking website'), el('p', { className: 'small', style: 'margin-top:12px', textContent: 'New prices are for new bookings only.' }), error, go));
 }
